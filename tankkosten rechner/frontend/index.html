@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tankkostenrechner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b0f14;          /* deep navy */
+      --card: #121821;        /* soft slate */
+      --card-2: #192231;      /* slightly brighter */
+      --text: #e6eef8;        /* near-white */
+      --muted: #9fb2c9;
+      --accent: #7dd3fc;      /* sky */
+      --accent-2: #a78bfa;    /* violet */
+      --ok: #34d399;          /* green */
+      --warn: #f59e0b;        /* amber */
+      --err: #fb7185;         /* rose */
+      --radius: 16px;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      color: var(--text);
+      background: radial-gradient(1200px 800px at 15% -10%, #19223144, transparent),
+                  radial-gradient(1000px 700px at 110% 0%, #2b204444, transparent),
+                  var(--bg);
+    }
+    .container {
+      max-width: 1100px;
+      margin: 32px auto 80px;
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .logo {
+      width: 42px; height: 42px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid; place-items: center;
+      color: #0b0f14; font-weight: 800;
+      box-shadow: var(--shadow);
+    }
+    h1 { font-size: 24px; margin: 0; letter-spacing: .2px; }
+    .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+
+    .card {
+      background: linear-gradient(180deg, #0f1520 0%, #0d141e 100%);
+      border: 1px solid #1e293b;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 920px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    label { font-size: 13px; color: var(--muted); }
+    input, select {
+      width: 100%;
+      padding: 12px 12px;
+      border-radius: 12px;
+      border: 1px solid #253347;
+      background: #0e1622;
+      color: var(--text);
+      outline: none;
+      transition: border .15s ease, box-shadow .15s ease;
+    }
+    input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px #7dd3fc22;
+    }
+
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+    @media (max-width: 640px) {
+      .row, .row-3 { grid-template-columns: 1fr; }
+    }
+
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    .btn {
+      border: 1px solid #253347;
+      background: #0e1622;
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: transform .05s ease, background .15s ease, border .15s ease;
+    }
+    .btn:hover { background: #122031; border-color: #2f415a; }
+    .btn:active { transform: translateY(1px); }
+    .btn.primary { background: linear-gradient(135deg, #0ea5e9, #8b5cf6); border: none; }
+    .btn.ok { background: #065f46; border-color: #065f46; }
+    .btn.warn { background: #78350f; border-color: #78350f; }
+
+    table { width: 100%; border-collapse: collapse; }
+    thead th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 8px 10px; }
+    tbody td { padding: 10px; border-top: 1px solid #1e293b; font-size: 14px; }
+    tbody tr:hover { background: #0f172a66; }
+
+    .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    @media (max-width: 920px) { .stat-grid { grid-template-columns: 1fr 1fr; } }
+    .stat {
+      background: var(--card);
+      border: 1px solid #1e293b;
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .stat .kpi { font-size: 22px; font-weight: 800; }
+    .stat .lbl { color: var(--muted); font-size: 12px; }
+
+    .hint { color: var(--muted); font-size: 12px; margin-top: 6px; }
+    .pill { display: inline-block; padding: 4px 8px; border-radius: 999px; background: #0b1220; border: 1px solid #233048; font-size: 12px; color: var(--muted); }
+    .right { text-align: right; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title">
+        <div class="logo">⛽</div>
+        <div>
+          <h1>Tankkostenrechner</h1>
+          <div class="sub">Verbräuche & Kosten erfassen – offline speicherbar (localStorage)</div>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="btn-export">CSV exportieren</button>
+        <label class="btn" for="file-import" style="cursor:pointer">CSV importieren<input id="file-import" type="file" accept=".csv" hidden></label>
+        <button class="btn warn" id="btn-reset" title="Löscht alle lokalen Daten">Alles löschen</button>
+      </div>
+    </header>
+
+    <section class="card">
+      <h2 style="margin:0 0 12px 0">Neuer Tankvorgang</h2>
+      <div class="grid">
+        <div class="row-3">
+          <div>
+            <label for="date">Datum</label>
+            <input id="date" type="date" required />
+          </div>
+          <div>
+            <label for="odometer">Kilometerstand (km)</label>
+            <input id="odometer" type="number" inputmode="decimal" min="0" step="1" placeholder="z. B. 45 450" />
+          </div>
+          <div>
+            <label for="fuel">Menge (Liter)</label>
+            <input id="fuel" type="number" inputmode="decimal" min="0" step="0.01" placeholder="z. B. 42" />
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="price">Preis pro Liter (€)</label>
+            <input id="price" type="number" inputmode="decimal" min="0" step="0.001" placeholder="z. B. 1.78" />
+          </div>
+          <div>
+            <label for="fuel-type">Kraftstoff</label>
+            <select id="fuel-type">
+              <option value="benzin" selected>Benzin</option>
+              <option value="diesel">Diesel</option>
+            </select>
+            <div class="hint">Für CO₂-Berechnung: Benzin ≈ 2.31 kg/L, Diesel ≈ 2.65 kg/L</div>
+          </div>
+        </div>
+      </div>
+      <div class="actions" style="margin-top:12px">
+        <button class="btn primary" id="btn-add">Hinzufügen</button>
+        <span class="pill">Tipp: Für korrekten Verbrauch volle Tanks erfassen.</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom: 8px;">
+        <h2 style="margin:0">Übersicht</h2>
+        <div class="pill" id="entry-count">0 Einträge</div>
+      </div>
+      <div class="stat-grid" style="margin-bottom: 12px;">
+        <div class="stat">
+          <div class="lbl">Ø Verbrauch</div>
+          <div class="kpi" id="kpi-consumption">–</div>
+          <div class="lbl">Liter / 100 km</div>
+        </div>
+        <div class="stat">
+          <div class="lbl">Kosten / 100 km</div>
+          <div class="kpi" id="kpi-cost-per-100">–</div>
+          <div class="lbl">Euro</div>
+        </div>
+        <div class="stat">
+          <div class="lbl">Gesamtausgaben</div>
+          <div class="kpi" id="kpi-total-cost">–</div>
+          <div class="lbl">Euro</div>
+        </div>
+        <div class="stat">
+          <div class="lbl">Geschätztes CO₂</div>
+          <div class="kpi" id="kpi-co2">–</div>
+          <div class="lbl">kg</div>
+        </div>
+      </div>
+
+      <div style="overflow:auto;">
+        <table id="table">
+          <thead>
+            <tr>
+              <th>Datum</th>
+              <th class="right">km</th>
+              <th class="right">Liter</th>
+              <th class="right">€/L</th>
+              <th class="right">Kosten</th>
+              <th>Kraftstoff</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <canvas id="chart" height="120" style="margin-top:16px"></canvas>
+      <div class="hint">Diagramm zeigt Kosten pro Tankvorgang (Balken) sowie Ø-Verbrauch (Linie).</div>
+    </section>
+  </div>
+
+  <script>
+    // ---------- Storage ----------
+    const STORAGE_KEY = 'fuelLogs.v1';
+
+    /** @typedef {{date:string, km:number, liters:number, price:number, fuelType:'benzin'|'diesel'}} FuelLog */
+
+    /** @returns {FuelLog[]} */
+    function loadLogs() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return [];
+        const arr = JSON.parse(raw);
+        // sanitize
+        return arr
+          .filter(x => x && typeof x === 'object')
+          .map(x => ({
+            date: String(x.date || ''),
+            km: Number(x.km || 0),
+            liters: Number(x.liters || 0),
+            price: Number(x.price || 0),
+            fuelType: x.fuelType === 'diesel' ? 'diesel' : 'benzin'
+          }))
+          .sort((a,b) => new Date(a.date) - new Date(b.date));
+      } catch {
+        return [];
+      }
+    }
+
+    /** @param {FuelLog[]} logs */
+    function saveLogs(logs){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(logs));
+    }
+
+    // ---------- DOM helpers ----------
+    const $ = sel => document.querySelector(sel);
+    const tbody = $('#table tbody');
+
+    function formatMoney(x){
+      return new Intl.NumberFormat('de-DE', { style:'currency', currency:'EUR' }).format(x);
+    }
+
+    function setKpi(id, value){
+      const el = document.getElementById(id);
+      el.textContent = value;
+    }
+
+    // ---------- Calculations ----------
+    /** Computes stats according to common full-to-full approach. */
+    function computeStats(logs){
+      const n = logs.length;
+      if (n === 0) return { avgLPer100: 0, costPer100: 0, totalCost: 0, co2Kg: 0 };
+
+      const totalCost = logs.reduce((s,l) => s + l.liters * l.price, 0);
+      const co2Factor = (t) => t === 'diesel' ? 2.65 : 2.31; // kg per liter
+      const co2Kg = logs.reduce((s,l) => s + co2Factor(l.fuelType) * l.liters, 0);
+
+      let avgLPer100 = 0;
+      let costPer100 = 0;
+
+      if (n >= 2) {
+        const dist = logs[n-1].km - logs[0].km;
+        const fuelUsed = logs.slice(1).reduce((s,l) => s + l.liters, 0); // exclude first fill
+        avgLPer100 = dist > 0 ? (fuelUsed / dist) * 100 : 0;
+        costPer100 = dist > 0 ? (totalCost / dist) * 100 : 0;
+      }
+
+      return { avgLPer100, costPer100, totalCost, co2Kg };
+    }
+
+    // ---------- UI Rendering ----------
+    /** @param {FuelLog[]} logs */
+    function renderTable(logs){
+      tbody.innerHTML = '';
+      logs.forEach((l, idx) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${l.date || '—'}</td>
+          <td class="right">${Number.isFinite(l.km) ? l.km.toLocaleString('de-DE') : '—'}</td>
+          <td class="right">${l.liters.toLocaleString('de-DE', {maximumFractionDigits:2})}</td>
+          <td class="right">${l.price.toLocaleString('de-DE', {maximumFractionDigits:3})}</td>
+          <td class="right">${formatMoney(l.liters * l.price)}</td>
+          <td>${l.fuelType}</td>
+          <td class="right"><button class="btn" data-del="${idx}">Entfernen</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+      $('#entry-count').textContent = `${logs.length} Einträge`;
+
+      // delete handlers
+      tbody.querySelectorAll('button[data-del]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.getAttribute('data-del'));
+          const updated = loadLogs();
+          updated.splice(i,1);
+          saveLogs(updated);
+          refresh();
+        });
+      });
+    }
+
+    function renderKpis(stats){
+      setKpi('kpi-consumption', stats.avgLPer100 ? stats.avgLPer100.toFixed(2) : '–');
+      setKpi('kpi-cost-per-100', stats.costPer100 ? stats.costPer100.toFixed(2) : '–');
+      setKpi('kpi-total-cost', stats.totalCost ? stats.totalCost.toFixed(2) : '–');
+      setKpi('kpi-co2', stats.co2Kg ? stats.co2Kg.toFixed(1) : '–');
+    }
+
+    let chart;
+    function renderChart(logs, stats){
+      const ctx = document.getElementById('chart');
+      const labels = logs.map(l => l.date);
+      const costs = logs.map(l => (l.liters * l.price));
+      const avgSeries = logs.map(() => stats.avgLPer100 || 0);
+
+      if (chart) chart.destroy();
+      chart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              type: 'bar',
+              label: 'Kosten pro Tankvorgang',
+              data: costs,
+              yAxisID: 'y',
+            },
+            {
+              type: 'line',
+              label: 'Ø Verbrauch (L/100 km)',
+              data: avgSeries,
+              yAxisID: 'y1',
+              tension: 0.25,
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          scales: {
+            y: {
+              beginAtZero: true,
+              title: { display: true, text: '€' }
+            },
+            y1: {
+              beginAtZero: true,
+              position: 'right',
+              grid: { drawOnChartArea: false },
+              title: { display: true, text: 'L/100 km' }
+            }
+          },
+          plugins: {
+            legend: { labels: { color: '#c9d6e6' } },
+            tooltip: { mode: 'index', intersect: false }
+          }
+        }
+      });
+    }
+
+    function refresh(){
+      const logs = loadLogs();
+      renderTable(logs);
+      const stats = computeStats(logs);
+      renderKpis(stats);
+      renderChart(logs, stats);
+    }
+
+    // ---------- Actions ----------
+    function parseNumber(input){
+      // support comma or dot
+      const v = String(input.value).replace(/\s/g,'').replace(',', '.');
+      const n = Number(v);
+      return Number.isFinite(n) ? n : NaN;
+    }
+
+    $('#btn-add').addEventListener('click', () => {
+      const date = /** @type {HTMLInputElement} */(document.getElementById('date')).value;
+      const km = parseNumber(document.getElementById('odometer'));
+      const liters = parseNumber(document.getElementById('fuel'));
+      const price = parseNumber(document.getElementById('price'));
+      const fuelType = /** @type {HTMLSelectElement} */(document.getElementById('fuel-type')).value;
+
+      // basic validation
+      const errors = [];
+      if (!date) errors.push('Datum fehlt');
+      if (!(km >= 0)) errors.push('Kilometerstand ungültig');
+      if (!(liters > 0)) errors.push('Menge (Liter) muss > 0 sein');
+      if (!(price > 0)) errors.push('Preis pro Liter muss > 0 sein');
+
+      if (errors.length) {
+        alert('Bitte prüfen:\n\n• ' + errors.join('\n• '));
+        return;
+      }
+
+      const logs = loadLogs();
+      logs.push({ date, km, liters, price, fuelType });
+      // keep sorted and prevent decreasing odometer by accident
+      logs.sort((a,b) => new Date(a.date) - new Date(b.date));
+      const idxError = logs.findIndex((l,i,arr) => i>0 && l.km < arr[i-1].km);
+      if (idxError !== -1){
+        alert('Hinweis: Der Kilometerstand darf nicht kleiner als der vorherige sein. Vorgang nicht gespeichert.');
+        return;
+      }
+
+      saveLogs(logs);
+      // reset inputs
+      document.getElementById('fuel').value = '';
+      document.getElementById('price').value = '';
+      refresh();
+    });
+
+    $('#btn-reset').addEventListener('click', () => {
+      if (confirm('Wirklich alle lokalen Daten löschen?')){
+        localStorage.removeItem(STORAGE_KEY);
+        refresh();
+      }
+    });
+
+    // Export CSV (semicolon for DE Excel friendliness)
+    $('#btn-export').addEventListener('click', () => {
+      const logs = loadLogs();
+      const head = 'Datum;Kilometer;Liter;Preis_pro_Liter;Kraftstoff\n';
+      const rows = logs.map(l => `${l.date};${l.km};${l.liters};${l.price};${l.fuelType}`).join('\n');
+      const blob = new Blob([head + rows], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'tankdaten.csv';
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+    });
+
+    // Import CSV (supports ; or ,)
+    document.getElementById('file-import').addEventListener('change', async (ev) => {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const text = await file.text();
+      const lines = text.split(/\r?\n/).filter(Boolean);
+      const out = loadLogs();
+      const isHeader = /Datum/i.test(lines[0]);
+      for (let i = isHeader ? 1 : 0; i < lines.length; i++){
+        const raw = lines[i].trim();
+        const parts = raw.split(/[;,]/).map(s => s.trim());
+        if (parts.length < 4) continue;
+        const [date, km, liters, price, fuelType] = parts;
+        const entry = {
+          date,
+          km: Number(String(km).replace(',','.')),
+          liters: Number(String(liters).replace(',','.')),
+          price: Number(String(price).replace(',','.')),
+          fuelType: (fuelType === 'diesel') ? 'diesel' : 'benzin'
+        };
+        if (entry.date && Number.isFinite(entry.km) && entry.km >= 0 && entry.liters > 0 && entry.price > 0){
+          out.push(entry);
+        }
+      }
+      out.sort((a,b) => new Date(a.date) - new Date(b.date));
+      saveLogs(out);
+      ev.target.value = '';
+      refresh();
+    });
+
+    // Prefill today's date
+    document.getElementById('date').valueAsDate = new Date();
+
+    // First render
+    refresh();
+  </script>
+</body>
+</html>
